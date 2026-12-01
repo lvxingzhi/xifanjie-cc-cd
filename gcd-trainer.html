@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GCD 节奏训练器</title>
+<style>
+:root{
+  --bg:#131312; --panel:#1C1C1A; --panel2:#232320; --line:#333330;
+  --text:#E8E6DF; --muted:#8F8D84; --dim:#6B6963;
+  --teal:#5DCAA5; --teal-d:#0F6E56; --teal-x:#0A3B2E;
+  --amber:#FAC775; --amber-d:#854F0B; --amber-x:#3B2609;
+  --red:#F09595; --red-d:#791F1F; --red-x:#3A1212;
+  --blue:#85B7EB;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.app{max-width:1060px;margin:0 auto;padding:26px 22px 64px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:19px;font-weight:600;margin:0;letter-spacing:.2px}
+.sub{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:14px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:12.5px;color:var(--muted)}
+.topbar label{display:flex;align-items:center;gap:6px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;
+  padding:5px 8px;font-size:12.5px;font-family:inherit;cursor:pointer;outline:none}
+select:focus{border-color:#4A4A44}
+.derived{color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums;margin-left:-3px}
+.spacer{flex:1}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:6px 13px;font-size:12.5px;font-family:inherit;cursor:pointer}
+.btn:hover{background:#2E2E29}
+.btn:disabled{opacity:.38;cursor:default}
+.btn:disabled:hover{background:var(--panel2)}
+.btn.primary{background:var(--teal-d);border-color:var(--teal-d);color:#DFF7EE}
+.btn.primary:hover{background:#0E8166}
+.btn em{font-style:normal;font-size:10.5px;opacity:.6;margin-left:5px;letter-spacing:.3px}
+.switch{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.switch input{display:none}
+.knob{width:30px;height:17px;border-radius:9px;background:#3A3A35;position:relative;transition:background .15s}
+.knob::after{content:"";position:absolute;top:2.5px;left:2.5px;width:12px;height:12px;border-radius:50%;
+  background:#8F8D84;transition:transform .15s,background .15s}
+.switch input:checked + .knob{background:var(--teal-d)}
+.switch input:checked + .knob::after{transform:translateX(13px);background:#DFF7EE}
+
+/* 显隐开关：进度条 / 连击 两个区域的独立显示控制 */
+.disp{display:flex;align-items:center;gap:6px}
+.disp .dlab{color:var(--dim);font-size:11.5px;margin-right:1px;letter-spacing:.3px}
+.tog{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  font-family:inherit;font-size:12px;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s}
+.tog:hover{background:#2E2E29}
+.tog .led{width:6px;height:6px;border-radius:50%;flex:none;
+  background:var(--teal);box-shadow:0 0 0 2px rgba(93,202,165,.15);
+  transition:background .15s,box-shadow .15s}
+.tog.off{color:var(--dim);background:transparent;border-color:#2B2B28}
+.tog.off .led{background:transparent;box-shadow:inset 0 0 0 1.5px #55534C}
+.bararea[hidden]{display:none}
+
+/* ---------- rhythm ---------- */
+.stage{padding:20px 22px 18px}
+.hint{font-size:13px;color:var(--muted);margin-bottom:14px;min-height:19px;display:flex;align-items:center;gap:8px}
+.hint b{color:var(--text);font-weight:500}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+.dot.live{background:var(--teal);box-shadow:0 0 0 3px rgba(93,202,165,.14)}
+.dot.bad{background:var(--red);box-shadow:0 0 0 3px rgba(240,149,149,.14)}
+.track{position:relative;height:76px;border-radius:10px;background:#171715;border:1px solid var(--line);
+  overflow:hidden;transition:border-color .2s,background .2s}
+.track.gap{border-color:var(--red-d);background:#1D1413}
+.fill{position:absolute;top:0;bottom:0;left:0;width:0;background:#123D31;z-index:1;
+  border-right:1px solid rgba(93,202,165,.25)}
+/* 琥珀：排队窗口本体，宽度恒为 queue，右边界固定贴条尾，不随延迟滑动 */
+.qzone{position:absolute;top:0;bottom:0;background:rgba(250,199,117,.14);z-index:1;
+  border-left:1px dashed rgba(250,199,117,.7);right:0}
+.qzone span{position:absolute;left:8px;top:5px;font-size:10.5px;color:rgba(250,199,117,.85);letter-spacing:.3px;white-space:nowrap}
+/* 蓝区：延迟导致的「必须提前量」，挂在琥珀区左侧，宽度 = 延迟 */
+.leadzone{position:absolute;top:0;bottom:0;right:0;display:none;min-width:4px;z-index:2;
+  background:linear-gradient(90deg,rgba(133,183,235,.07),rgba(133,183,235,.32));
+  border-left:2px dashed rgba(133,183,235,.9);
+  border-right:1px solid rgba(133,183,235,.30)}
+.leadzone span{position:absolute;left:0;right:0;top:5px;text-align:center;font-size:9.5px;
+  letter-spacing:.2px;color:#CFE4FA;white-space:nowrap;z-index:3;
+  text-shadow:0 1px 4px rgba(0,0,0,.95)}
+/* 红区：被延迟吃掉的尾段，压在琥珀区右端之上 —— 这段按了必迟到 */
+.deadzone{position:absolute;top:0;bottom:0;right:0;display:none;min-width:4px;z-index:3;
+  background:repeating-linear-gradient(45deg,rgba(240,149,149,.44) 0 4px,rgba(240,149,149,.14) 4px 9px),#1A1211;
+  border-left:2px solid rgba(240,149,149,.9);
+  box-shadow:inset 7px 0 12px -7px rgba(240,149,149,.95)}
+.deadzone span{position:absolute;left:0;right:0;top:5px;text-align:center;font-size:9.5px;
+  letter-spacing:.2px;color:#FFDCDC;white-space:nowrap;z-index:4;
+  text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.9)}
+.qlabel{position:absolute;bottom:5px;right:9px;font-size:10.5px;color:rgba(250,199,117,.55)}
+.playhead{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--teal);z-index:4;
+  transform:translateX(-1px);box-shadow:0 0 10px rgba(93,202,165,.55)}
+.track.gap .playhead{background:var(--red);right:0;left:auto;box-shadow:0 0 12px rgba(240,149,149,.5);
+  animation:pulse 0.9s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.track.paused{background:#141412}
+.track.paused .fill,.track.paused .qzone,.track.paused .leadzone,.track.paused .deadzone{opacity:.3}
+.track.paused .playhead{animation:none;opacity:.55}
+.track.paused::after{content:"已暂停";position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);font-size:12px;letter-spacing:2px;color:var(--muted);
+  background:#1C1C1A;border:1px solid var(--line);border-radius:5px;padding:3px 11px}
+.mk{position:absolute;top:0;bottom:0;width:2px;transform:translateX(-1px);opacity:1;z-index:5;transition:opacity .45s}
+.mk::before{content:"";position:absolute;top:0;left:-3px;border-left:4px solid transparent;
+  border-right:4px solid transparent;border-top:6px solid currentColor}
+.mk.ok{background:var(--teal);color:var(--teal)}
+.mk.early{background:var(--amber);color:var(--amber)}
+.mk.late{background:var(--red);color:var(--red)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:12px}
+.legend i{display:inline-block;width:16px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+/* 延迟读数条：保证任何延迟值都能被「看见」，不受死区像素宽度限制 */
+.lagnote{margin-top:10px;padding:7px 10px;border-radius:8px;font-size:11.5px;line-height:1.6;
+  color:var(--dim);background:#1A1A17;border:1px solid #2B2B27;font-variant-numeric:tabular-nums}
+.lagnote b{color:var(--muted);font-weight:600}
+.lagnote.on{color:#9DBDDD;background:#121A22;border-color:#243A50}
+.lagnote.on b{color:#CFE4FA}
+.idle{margin-top:12px;font-size:13px;color:var(--muted);height:18px;font-variant-numeric:tabular-nums}
+.idle.on{color:var(--red)}
+.idle b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.keys{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.key{min-width:32px;height:28px;display:flex;align-items:center;justify-content:center;
+  background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+  font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;
+  transition:background .09s,color .09s,border-color .09s}
+.key.hit{background:var(--teal-d);border-color:var(--teal);color:#DFF7EE}
+
+/* ---------- 模拟技能图标（魔兽式 GCD 扇形扫除）---------- */
+.simrow{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.sicon{position:relative;width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none;
+  border:1px solid #35473F;background:#0A1310;
+  box-shadow:inset 0 0 16px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.35);
+  transition:box-shadow .12s,border-color .12s}
+.sicon svg{display:block;width:100%;height:100%}
+/* 扇形遮罩：p=0 全黑，p=1 全亮，亮区自 12 点顺时针扩大 */
+.sweep{position:absolute;inset:0;
+  background:conic-gradient(transparent calc(var(--p,1) * 360deg),rgba(4,7,6,.80) 0)}
+.sicon.ready{border-color:rgba(250,199,117,.95);
+  box-shadow:0 0 0 2px rgba(250,199,117,.5),0 0 20px rgba(250,199,117,.32),inset 0 0 16px rgba(0,0,0,.7)}
+.sicon.queued{border-color:rgba(93,202,165,.95);
+  box-shadow:0 0 0 2px rgba(93,202,165,.58),0 0 22px rgba(93,202,165,.42),inset 0 0 16px rgba(0,0,0,.7)}
+.sicon.gap{border-color:rgba(240,149,149,.85);
+  box-shadow:0 0 0 2px rgba(240,149,149,.35),inset 0 0 16px rgba(0,0,0,.7)}
+.smeta{min-width:0}
+.smeta .sname{font-size:12.5px;color:var(--text)}
+.smeta .ssub{font-size:11.5px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
+
+/* ---------- 连击特效 ---------- */
+.combowrap{display:none;height:112px;align-items:center;justify-content:center;
+  position:relative;margin:2px 0;overflow:visible;border-radius:14px;
+  background:radial-gradient(58% 130% at 50% 118%,rgba(93,202,165,.10),transparent 72%)}
+.combowrap.on{display:flex}
+.combostage{position:relative;display:flex;align-items:center;gap:13px;
+  transition:opacity .22s,filter .22s}
+.combostage.idle{opacity:.18;filter:saturate(.2)}
+.cwrap{position:relative;display:flex;align-items:center;justify-content:center}
+.combonum{font-size:54px;font-weight:800;line-height:1;letter-spacing:-1.5px;
+  font-variant-numeric:tabular-nums;color:#DFF7EE;
+  text-shadow:0 0 20px rgba(93,202,165,.5),0 3px 12px rgba(0,0,0,.65)}
+.combostage.hot .combonum{color:#FAC775;
+  text-shadow:0 0 28px rgba(250,199,117,.75),0 3px 12px rgba(0,0,0,.65)}
+.combonum.pop{animation:cpop .28s cubic-bezier(.18,1.7,.4,1)}
+@keyframes cpop{0%{transform:scale(1.5)}62%{transform:scale(.94)}100%{transform:scale(1)}}
+.comboring{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;
+  border-radius:50%;border:2px solid rgba(93,202,165,.75);opacity:0;pointer-events:none}
+.combostage.hot .comboring{border-color:rgba(250,199,117,.85)}
+.comboring.go{animation:cring .52s ease-out}
+@keyframes cring{0%{transform:scale(.32);opacity:.9}100%{transform:scale(1.32);opacity:0}}
+.combostage.broke{animation:cshake .4s}
+@keyframes cshake{0%,100%{transform:translateX(0)}18%{transform:translateX(-8px)}
+  36%{transform:translateX(7px)}54%{transform:translateX(-5px)}72%{transform:translateX(4px)}}
+.comboside{display:flex;flex-direction:column;gap:3px;line-height:1.1}
+.comboside span{font-size:11px;letter-spacing:3px;color:var(--muted)}
+.comboside i{font-style:normal;font-size:11px;color:var(--dim)}
+
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+.card .k{font-size:11.5px;color:var(--dim);margin-bottom:7px;letter-spacing:.2px}
+.card .v{font-size:23px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.card .v small{font-size:12px;font-weight:400;color:var(--muted);margin-left:3px}
+.card.hi .v{color:var(--teal)}
+.card.warn .v{color:var(--amber)}
+.card.bad .v{color:var(--red)}
+
+.dist{padding:16px 18px 12px}
+.dist h3{font-size:12.5px;font-weight:500;color:var(--muted);margin:0 0 14px}
+.chart{position:relative;height:96px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}
+.win{position:absolute;top:0;bottom:0;background:rgba(250,199,117,.08);
+  border-left:1px dashed rgba(250,199,117,.4);border-right:1px dashed rgba(250,199,117,.4);pointer-events:none}
+.bar{flex:1;background:#2C3A34;border-radius:2px 2px 0 0;min-height:0;transition:height .25s}
+.bar.in{background:var(--teal-d)}
+.bar.out{background:#3A2A22}
+.xaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:7px;
+  font-variant-numeric:tabular-nums}
+@media (max-width:860px){
+  .grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>GCD 节奏训练器</h1>
+      <div class="sub">模拟法术排队窗口，练「提前按键」的手感与肌肉记忆。</div>
+    </div>
+  </header>
+
+  <!-- ================= RHYTHM ================= -->
+  <section id="sec-rhythm">
+    <div class="topbar">
+      <label>目标 CPM
+        <select id="setCpm">
+          <option value="40">40</option>
+          <option value="50">50</option>
+          <option value="60">60</option>
+          <option value="65">65</option>
+          <option value="70" selected>70</option>
+          <option value="75">75</option>
+          <option value="80">80</option>
+          <option value="90">90</option>
+          <option value="100">100</option>
+        </select>
+      </label>
+      <span class="derived" id="gcdDerived">＝ GCD 0.86s</span>
+      <label>排队窗口
+        <select id="setQueue">
+          <option value="150">150ms</option>
+          <option value="250">250ms</option>
+          <option value="350">350ms</option>
+          <option value="400" selected>400ms</option>
+        </select>
+      </label>
+      <label>模拟延迟
+        <select id="setLag">
+          <option value="0" selected>0ms</option>
+          <option value="30">30ms</option>
+          <option value="50">50ms</option>
+          <option value="70">70ms</option>
+          <option value="100">100ms</option>
+        </select>
+      </label>
+      <label class="switch"><input type="checkbox" id="setSound" checked><span class="knob"></span>音效</label>
+      <div class="disp">
+        <span class="dlab">显示</span>
+        <button class="tog on" id="tgBar" aria-pressed="true" title="点击隐藏进度条区"><span class="led"></span>进度条</button>
+        <button class="tog on" id="tgCombo" aria-pressed="true" title="点击隐藏连击区"><span class="led"></span>连击</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" id="btnPause" disabled>暂停<em>V</em></button>
+      <button class="btn" id="btnReset">重置<em>B</em></button>
+      <button class="btn primary" id="btnStart">开始<em>V</em></button>
+    </div>
+
+    <div class="panel stage">
+      <div class="hint" id="hint"><span class="dot"></span><span id="hintText">按 <b>V</b> 开始（再按一次暂停 / 继续），<b>B</b> 重置。练习时按 <b>Q E R 4 3 Z X C</b> 任一键，目标：在末尾琥珀区内按下。</span></div>
+
+      <div class="simrow">
+        <div class="sicon" id="sicon">
+          <svg viewBox="0 0 56 56" aria-hidden="true">
+            <defs>
+              <linearGradient id="gBlade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#B9F3DE"/>
+                <stop offset=".55" stop-color="#5DCAA5"/>
+                <stop offset="1" stop-color="#1E6B53"/>
+              </linearGradient>
+              <radialGradient id="gGlow" cx="50%" cy="42%" r="55%">
+                <stop offset="0" stop-color="#1B3F34"/>
+                <stop offset="1" stop-color="#08100D"/>
+              </radialGradient>
+            </defs>
+            <rect width="56" height="56" fill="url(#gGlow)"/>
+            <circle cx="28" cy="28" r="19" fill="none" stroke="#3E7F6B" stroke-width="1" opacity=".55"/>
+            <path d="M28 9 L36 26 L28 47 L20 26 Z" fill="url(#gBlade)" opacity=".92"/>
+            <path d="M20 26 L36 26" stroke="#EAFBF4" stroke-width="1.4" opacity=".8"/>
+            <circle cx="28" cy="26" r="2.2" fill="#EAFBF4" opacity=".9"/>
+            <path d="M14 40 L20 34 M42 40 L36 34" stroke="#5DCAA5" stroke-width="1" opacity=".45"/>
+          </svg>
+          <div class="sweep" id="sweep"></div>
+        </div>
+        <div class="smeta">
+          <div class="sname">技能 1</div>
+          <div class="ssub" id="sIconSub">GCD 1.30s</div>
+        </div>
+      </div>
+      <div class="bararea" id="barArea">
+      <div class="track" id="track">
+        <div class="fill" id="fill"></div>
+        <div class="qzone" id="qzone"><span>可预输入</span></div>
+        <div class="leadzone" id="leadzone"><span>提前</span></div>
+        <div class="deadzone" id="deadzone"><span>来不及</span></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+      <div class="lagnote" id="lagNote">无模拟延迟 · 琥珀区就是最后的 <b>400ms</b> 排队窗口，走进去按即可；窗口宽度不含延迟。</div>
+      <div class="legend">
+        <span><i style="background:#123D31"></i>GCD 进行中</span>
+        <span><i style="background:rgba(250,199,117,.35)"></i>排队窗口（可预输入）</span>
+        <span id="lgLead" style="display:none"><i style="background:rgba(133,183,235,.55)"></i>提前量</span>
+        <span id="lgDead" style="display:none"><i style="background:rgba(240,149,149,.55)"></i>来不及</span>
+        <span><i style="background:#3A1516"></i>空窗（纯损失）</span>
+      </div>
+      </div>
+      <div class="keys" id="keys">
+        <span class="key" data-k="q">Q</span><span class="key" data-k="e">E</span><span class="key" data-k="r">R</span><span class="key" data-k="4">4</span><span class="key" data-k="3">3</span><span class="key" data-k="z">Z</span><span class="key" data-k="x">X</span><span class="key" data-k="c">C</span>
+      </div>
+      <div class="idle" id="idle">—</div>
+    </div>
+
+    <div class="combowrap on" id="combowrap">
+      <div class="combostage idle" id="comboStage">
+        <div class="cwrap">
+          <div class="combonum" id="comboNum">0</div>
+          <div class="comboring" id="comboRing"></div>
+        </div>
+        <div class="comboside"><span>COMBO</span><i id="comboTag">连续完美</i></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card hi"><div class="k">连击</div><div class="v" id="sStreak">0</div></div>
+      <div class="card"><div class="k">完美率</div><div class="v" id="sPerfect">—<small>%</small></div></div>
+      <div class="card warn"><div class="k">平均空窗</div><div class="v" id="sGap">—<small>ms</small></div></div>
+      <div class="card hi"><div class="k">GCD 覆盖率</div><div class="v" id="sCover">—<small>%</small></div></div>
+      <div class="card"><div class="k">实测 CPM</div><div class="v" id="sCpm">—</div></div>
+      <div class="card"><div class="k">平均提前</div><div class="v" id="sLead">—<small>ms</small></div></div>
+    </div>
+
+    <div class="panel dist">
+      <h3>按键时机分布（相对 GCD 结束点）</h3>
+      <div class="chart" id="chart"><div class="win" id="win"></div></div>
+      <div class="xaxis"><span>-800ms</span><span>-400ms</span><span>0</span><span>+400ms</span><span>+800ms</span></div>
+    </div>
+  </section>
+
+  <footer>
+    控制键：<b style="color:#8F8D84">V</b> 开始 / 暂停 / 继续（同一个键循环）· <b style="color:#8F8D84">B</b> 重置。图标为模拟技能图标，GCD 以扇形扫除呈现，进入可按键区间时边框转琥珀色、排队成功后转绿。<br>
+    顶栏「显示」两个开关可各自隐藏<b style="color:#8F8D84">进度条区</b>与<b style="color:#8F8D84">连击区</b>。隐藏进度条后只剩上方技能图标的扇形扫除，用来逼自己像游戏里那样只看图标读 GCD；隐藏连击区会同时停掉连击特效的计算，重新打开时直接同步当前连击数。<br>
+    输入键：Q E R 4 3 Z X C 任一键均可，等同于按下同一个技能。<br>
+    琥珀区（排队窗口）右端固定贴条尾，<b style="color:#8F8D84">不随延迟移动</b>。延迟让你必须提前送达，因此它左侧多出一条<b style="color:#85B7EB">蓝色「提前量」</b>，宽度 = 延迟；同时琥珀区右端被同宽的<b style="color:#F09595">红色段</b>盖住，那段按下必迟到。可按键总宽恒为排队窗口本身。<br>
+    颜色约定：绿＝GCD 进行中，琥珀＝排队窗口，<b style="color:#85B7EB">蓝＝需要提前的量（可按）</b>，<b style="color:#F09595">红＝来不及（必迟到）</b>，暗红＝真空窗（纯损失）。<br>
+    CPM 与 GCD 的换算：<b style="color:#8F8D84">GCD = 60000 ÷ 目标 CPM</b>，前提是一次施法刚好占满一个 GCD。游戏内实测 CPM 通常略高于此值，因为 off-GCD 技能与多目标会额外计入。<br>
+    GCD 覆盖率 = 1 − 空窗总时长 ÷ 总时长。它是比 CPM 更干净的指标：CPM 会被短 GCD 和饰品虚高，覆盖率只反映你有没有真的把 GCD 用满。
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ 通用 ============ */
+var $ = function(id){ return document.getElementById(id); };
+var now = function(){ return performance.now(); };
+var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
+var fmt = function(v,d){ return v==null||isNaN(v) ? '—' : v.toFixed(d==null?0:d); };
+
+var actx = null;
+function beep(kind){
+  if(!R.sound) return;
+  try{
+    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
+    var t = actx.currentTime;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.connect(g); g.connect(actx.destination);
+    if(kind === 'ok'){ o.type='sine'; o.frequency.setValueAtTime(1046,t); g.gain.setValueAtTime(.05,t); }
+    else if(kind === 'early'){ o.type='square'; o.frequency.setValueAtTime(320,t); g.gain.setValueAtTime(.035,t); }
+    else { o.type='triangle'; o.frequency.setValueAtTime(150,t); g.gain.setValueAtTime(.05,t); }
+    g.gain.exponentialRampToValueAtTime(.0001,t+0.09);
+    o.start(t); o.stop(t+0.1);
+  }catch(e){}
+}
+
+/* ============================================================
+   节奏训练
+   ============================================================ */
+var R = {
+  gcd: 1304, queue: 400, lag: 0, sound: true, targetCpm: 70, lastStat: 0,
+  running: false, phase: 'run',        // run | gap
+  gcdStart: 0, gapStart: 0, sessionStart: 0,
+  paused: false, pauseStart: 0, pausedTotal: 0, queuedLead: 0,
+  queued: false, totalGap: 0, liveGap: 0,
+  ok: 0, early: 0, late: 0, streak: 0, best: 0, earlySum: 0,
+  offsets: []
+};
+
+var elTrack = $('track'), elFill = $('fill'), elQ = $('qzone'), elLead = $('leadzone'),
+    elDead = $('deadzone'), elHead = $('playhead'), elIdle = $('idle'),
+    elHint = $('hint'), elHintText = $('hintText'), elDot = elHint.querySelector('.dot'),
+    elIcon = $('sicon'), elSweep = $('sweep');
+
+/* ---- 模拟技能图标：扇形扫除 + 就绪高亮 ---- */
+function renderIcon(p){
+  elSweep.style.setProperty('--p', clamp(p, 0, 1).toFixed(3));
+  var ready = (R.phase === 'run') && (p * R.gcd >= R.gcd - R.queue - R.lag);
+  elIcon.classList.toggle('ready', ready && !R.queued);
+  elIcon.classList.toggle('queued', R.queued && R.phase === 'run');
+  elIcon.classList.toggle('gap', R.phase === 'gap');
+}
+function resetIcon(){
+  elSweep.style.setProperty('--p', '1');
+  elIcon.classList.remove('ready', 'queued', 'gap');
+}
+
+/* 三段几何（条面右端 = GCD 结束点 gEnd，百分比均从右往左量）：
+   琥珀 = 排队窗口本体，宽度恒为 queue，右端固定贴条尾，不随延迟移动；
+   蓝   = 延迟造成的「必须提前量」，宽 lag，紧贴琥珀左端；
+   红   = 被延迟吃掉的尾段，宽 lag，压在琥珀右端之上。
+   可按键区间 = 蓝 + 可见琥珀（= 400ms 恒定），红段按了必迟到。 */
+function applyQzone(){
+  var qPct = R.queue / R.gcd * 100;
+  var dPct = Math.min(R.lag / R.gcd * 100, 100);
+  var on = dPct > 0.02;
+
+  /* 琥珀：右端固定为 0，宽度不变 */
+  elQ.style.right = '0%';
+  elQ.style.width = qPct.toFixed(2) + '%';
+  elQ.querySelector('span').style.display = (qPct > 12) ? 'block' : 'none';
+
+  var px = (elTrack.clientWidth || 900) * dPct / 100;
+
+  /* 蓝：挂在琥珀左端 */
+  elLead.style.display = on ? 'block' : 'none';
+  elLead.style.width = dPct.toFixed(2) + '%';
+  elLead.style.right = qPct.toFixed(2) + '%';
+  var spL = elLead.querySelector('span');
+  spL.textContent = px >= 62 ? ('提前 ' + R.lag + 'ms') : (px >= 24 ? '提前' : String(R.lag));
+  spL.style.display = px >= 14 ? 'block' : 'none';
+
+  /* 红：压在琥珀右端 */
+  elDead.style.display = on ? 'block' : 'none';
+  elDead.style.minWidth = '0';
+  elDead.style.width = Math.min(dPct, 100).toFixed(2) + '%';
+  var spD = elDead.querySelector('span');
+  spD.textContent = px >= 34 ? '来不及' : '✕';
+  spD.style.display = px >= 14 ? 'block' : 'none';
+
+  var lgL = $('lgLead'), lgD = $('lgDead');
+  lgL.style.display = on ? 'inline-flex' : 'none';
+  lgD.style.display = on ? 'inline-flex' : 'none';
+  if(on){
+    lgL.innerHTML = '<i style="background:rgba(133,183,235,.55)"></i>提前量 · ' + R.lag + 'ms（可在此按）';
+    lgD.innerHTML = '<i style="background:rgba(240,149,149,.55)"></i>来不及 · ' + R.lag + 'ms（必迟到）';
+  }
+
+  var note = $('lagNote');
+  if(!on){
+    note.className = 'lagnote';
+    note.innerHTML = '无模拟延迟 · 琥珀区就是最后的 <b>' + R.queue +
+      'ms</b> 排队窗口，右端正好抵到条尾，走进去按即可。';
+  } else {
+    note.className = 'lagnote on';
+    note.innerHTML = '模拟延迟 <b>' + R.lag + 'ms</b> · 琥珀区不动（仍贴条尾）。延迟让你必须提前 ' +
+      R.lag + 'ms 送达，于是左侧多出一条蓝色「提前 ' + R.lag +
+      'ms」，同时尾端同样宽度的一段被红色吃掉 —— 蓝段可以按，红段按了必迟到。可按键总宽仍恒为 ' +
+      R.queue + 'ms。';
+  }
+}
+
+/* 由目标 CPM 反推 GCD：一次施法占一个 GCD 时，CPM = 60000 / GCD */
+function syncCpm(){
+  R.gcd = Math.round(60000 / R.targetCpm);
+  if(R.queue >= R.gcd) R.queue = Math.round(R.gcd * 0.3);
+  $('gcdDerived').textContent = '＝ GCD ' + (R.gcd / 1000).toFixed(2) + 's';
+  $('sIconSub').textContent = 'GCD ' + (R.gcd / 1000).toFixed(2) + 's';
+}
+
+function beginGcd(t){
+  R.gcdStart = t;
+  R.queued = false;
+  R.phase = 'run';
+  elTrack.classList.remove('gap');
+  elIdle.classList.remove('on');
+  elIdle.textContent = '—';
+  elHead.style.left = '0%';
+  elSweep.style.setProperty('--p', '0');
+  renderIcon(0);
+  var ms = elTrack.querySelectorAll('.mk');
+  for(var i=0;i<ms.length;i++){ ms[i].style.opacity = '0'; }
+  setTimeout(function(){ var q = elTrack.querySelectorAll('.mk'); for(var j=0;j<q.length;j++) q[j].remove(); }, 420);
+}
+
+function startSession(){
+  R.running = true;
+  R.paused = false; R.pauseStart = 0; R.pausedTotal = 0; R.queuedLead = 0;
+  R.sessionStart = now();
+  R.totalGap = 0; R.liveGap = 0;
+  R.ok = 0; R.early = 0; R.late = 0; R.streak = 0; R.best = 0;
+  R.earlySum = 0; R.offsets = []; R.lastStat = 0;
+  elTrack.classList.remove('paused');
+  applyQzone();
+  beginGcd(now());
+  comboReset();
+  renderStats(); renderChart();
+  updateButtons();
+}
+
+function resetSession(){
+  R.running = false;
+  R.phase = 'run';
+  R.paused = false; R.pauseStart = 0; R.pausedTotal = 0; R.queuedLead = 0;
+  elTrack.classList.remove('gap');
+  elTrack.classList.remove('paused');
+  elFill.style.width = '0%';
+  elHead.style.left = '0%';
+  elIdle.textContent = '—';
+  elIdle.classList.remove('on');
+  var ms = elTrack.querySelectorAll('.mk');
+  for(var i=0;i<ms.length;i++) ms[i].remove();
+  R.ok=0;R.early=0;R.late=0;R.streak=0;R.best=0;R.totalGap=0;R.earlySum=0;R.offsets=[];
+  resetIcon();
+  comboReset();
+  setHint('idle');
+  renderStats(); renderChart();
+  updateButtons();
+}
+
+/* ============ 连击特效 ============ */
+var C = { on: true };
+
+function comboReset(){
+  $('comboNum').textContent = '0';
+  $('comboStage').className = 'combostage idle';
+  $('comboTag').textContent = '连续完美';
+}
+
+function comboHit(n){
+  if(!C.on) return;
+  var stage = $('comboStage'), num = $('comboNum'), ring = $('comboRing');
+  num.textContent = n;
+  stage.classList.remove('idle', 'broke');
+  var hot = (n % 10 === 0);
+  stage.classList.toggle('hot', hot);
+  $('comboTag').textContent = hot ? ('连击 ×' + n) : '连续完美';
+  num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+  ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+}
+
+function comboBreak(){
+  if(!C.on) return;
+  var stage = $('comboStage');
+  $('comboNum').textContent = '0';
+  stage.classList.remove('hot');
+  stage.classList.add('idle');
+  $('comboTag').textContent = '连击中断';
+  stage.classList.remove('broke'); void stage.offsetWidth; stage.classList.add('broke');
+}
+
+function setBtn(id, label, key){
+  var e = $(id);
+  e.textContent = label;
+  if(key){ var em = document.createElement('em'); em.textContent = key; e.appendChild(em); }
+}
+function updateButtons(){
+  var s = $('btnStart'), p = $('btnPause');
+  s.disabled = R.running;
+  if(R.running) s.textContent = '进行中'; else setBtn('btnStart', '开始', 'V');
+  p.disabled = !R.running;
+  if(R.paused) setBtn('btnPause', '继续', 'V');
+  else if(R.running) setBtn('btnPause', '暂停', 'V');
+  else p.textContent = '暂停';
+}
+
+/* 暂停：冻结计时与空窗，恢复时整体平移时间基准，不产生任何惩罚 */
+function pauseSession(){
+  if(!R.running || R.paused) return;
+  R.paused = true;
+  R.pauseStart = now();
+  elTrack.classList.add('paused');
+  setHint('paused');
+  updateButtons();
+}
+
+function resumeSession(){
+  if(!R.running || !R.paused) return;
+  var d = now() - R.pauseStart;
+  R.pausedTotal += d;
+  R.gcdStart += d;
+  if(R.phase === 'gap') R.gapStart += d;
+  R.pauseStart = 0;
+  R.paused = false;
+  elTrack.classList.remove('paused');
+  if(R.phase === 'gap') setHint('gap');
+  else if(R.queued) setHint('queued', R.queuedLead);
+  else setHint('run');
+  renderStats();
+  updateButtons();
+}
+
+/* 会话有效时长 = 墙钟时间 − 累计暂停时间 */
+function localNow(){ return R.paused ? R.pauseStart : now(); }
+function elapsedMs(){
+  if(!R.running) return 0;
+  return Math.max(0, localNow() - R.sessionStart - R.pausedTotal);
+}
+
+function setHint(state, extra){
+  if(state === 'idle'){
+    elDot.className = 'dot';
+    elHintText.innerHTML = '按 <b>V</b> 开始（再按一次暂停 / 继续），<b>B</b> 重置。练习时按 <b>Q E R 4 3 Z X C</b> 任一键，目标：在末尾琥珀区内按下。';
+  } else if(state === 'run'){
+    elDot.className = 'dot live';
+    elHintText.innerHTML = '正常进行 · 等进度条走进<b>琥珀区</b>再按' +
+      (R.lag > 0 ? '（已计入 ' + R.lag + 'ms 延迟，琥珀区已左移）' : '，不要等它走完');
+  } else if(state === 'queued'){
+    elDot.className = 'dot live';
+    elHintText.innerHTML = '已排队 <b>' + extra + 'ms</b> · 下一个 GCD 将无缝接上';
+  } else if(state === 'early'){
+    elDot.className = 'dot bad';
+    elHintText.innerHTML = '按早了 <b>' + extra + 'ms</b> · 窗口还没开，这一下被丢弃了';
+  } else if(state === 'late'){
+    elDot.className = 'dot bad';
+    elHintText.innerHTML = '迟到 <b>' + extra + 'ms</b> · 这一按落在红色段，信号到达时 GCD 已结束，被延迟吃掉了';
+  } else if(state === 'paused'){
+    elDot.className = 'dot';
+    elHintText.innerHTML = '已暂停 · 计时与空窗都已冻结，点「继续」接着练，成绩不受影响';
+  } else if(state === 'gap'){
+    elDot.className = 'dot bad';
+    elHintText.innerHTML = '空窗中 · <b>立刻按键</b>，每一毫秒都是纯损失';
+  }
+}
+
+function addMarker(pct, type){
+  var el = document.createElement('div');
+  el.className = 'mk ' + type;
+  el.style.left = clamp(pct,0,1) * 100 + '%';
+  elTrack.appendChild(el);
+  setTimeout(function(){ el.style.opacity = '0'; }, 420);
+  setTimeout(function(){ if(el.parentNode) el.remove(); }, 1000);
+}
+
+function press(){
+  if(!R.running){ startSession(); return; }
+  if(R.paused) return;
+  var tl = now();                      // 本地按下时刻（决定标记落点）
+  var t = tl + R.lag;                  // 到达判定端点的时刻
+  var gEnd = R.gcdStart + R.gcd;
+  if(R.queued && t < gEnd) return;
+
+  if(t >= gEnd){
+    var late = t - gEnd;
+    R.late++;
+    R.streak = 0;
+    R.totalGap += late;
+    R.offsets.push({ o: late, type: 'late' });
+    addMarker((tl - R.gcdStart) / R.gcd, 'late');
+    beep('late');
+    beginGcd(t);
+    setHint('late', Math.round(late));
+    comboBreak();
+    renderStats(); renderChart();
+    return;
+  }
+
+  var offset = t - gEnd;               // 负数
+  if(offset >= -R.queue){
+    R.queued = true;
+    R.ok++;
+    R.streak++;
+    if(R.streak > R.best) R.best = R.streak;
+    R.earlySum += (-offset);
+    R.offsets.push({ o: offset, type: 'ok' });
+    addMarker((tl - R.gcdStart) / R.gcd, 'ok');
+    beep('ok');
+    comboHit(R.streak);
+    R.queuedLead = Math.round(-offset);
+    setHint('queued', R.queuedLead);
+  } else {
+    R.early++;
+    R.streak = 0;
+    R.offsets.push({ o: offset, type: 'early' });
+    addMarker((tl - R.gcdStart) / R.gcd, 'early');
+    beep('early');
+    comboBreak();
+    setHint('early', Math.round(-offset));
+    renderChart();
+  }
+  if(R.offsets.length > 400) R.offsets.shift();
+  renderStats();
+}
+
+function rhythmTick(t){
+  if(!R.running || R.paused) return;
+
+  if(R.phase === 'run'){
+    var gEnd = R.gcdStart + R.gcd;
+    if(t >= gEnd){
+      if(R.queued){
+        beginGcd(gEnd);
+        setHint('run');
+      } else {
+        R.phase = 'gap';
+        R.gapStart = gEnd;
+        R.liveGap = 0;
+        elFill.style.width = '100%';
+        elTrack.classList.add('gap');
+        renderIcon(1);
+        setHint('gap');
+      }
+      return;
+    }
+    var p = clamp((t - R.gcdStart) / R.gcd, 0, 1);
+    elFill.style.width = (p * 100).toFixed(2) + '%';
+    elHead.style.left = (p * 100).toFixed(2) + '%';
+    renderIcon(p);
+  } else {
+    R.liveGap = t - R.gapStart;
+    elIdle.classList.add('on');
+    elIdle.innerHTML = '空窗 <b>' + (R.liveGap/1000).toFixed(2) + '</b> 秒';
+  }
+}
+
+function renderStats(){
+  var el = elapsedMs();
+  var presses = R.ok + R.early + R.late;
+  $('sStreak').innerHTML = R.streak + (R.best > 0 ? '<small>最佳 ' + R.best + '</small>' : '');
+  $('sPerfect').innerHTML = presses ? fmt(R.ok / presses * 100, 0) + '<small>%</small>' : '—<small>%</small>';
+  var gapNow = R.totalGap + (R.running && R.phase === 'gap' ? (localNow() - R.gapStart) : 0);
+  $('sGap').innerHTML = R.late ? fmt(R.totalGap / R.late, 0) + '<small>ms</small>' : '—<small>ms</small>';
+  var cover = el > 800 ? (1 - gapNow / el) : null;
+  $('sCover').innerHTML = cover == null ? '—<small>%</small>' : fmt(clamp(cover,0,1) * 100, 1) + '<small>%</small>';
+  var cpm = (el > 1500) ? Math.round((R.ok + R.late) / (el / 60000)) : null;
+  $('sCpm').innerHTML = (cpm == null ? '—' : cpm) + '<small>目标 ' + R.targetCpm + '</small>';
+  var cpmCard = $('sCpm').parentNode;
+  if(cpmCard) cpmCard.className = 'card' + (cpm != null && cpm >= R.targetCpm ? ' hi' : '');
+  $('sLead').innerHTML = R.ok ? fmt(R.earlySum / R.ok, 0) + '<small>ms</small>' : '—<small>ms</small>';
+}
+
+/* ---- 分布图 ---- */
+var BIN_MIN = -800, BIN_MAX = 800, BIN_W = 100;
+var NBIN = (BIN_MAX - BIN_MIN) / BIN_W;
+var chartEl = $('chart');
+var bars = [];
+(function buildBars(){
+  for(var i=0;i<NBIN;i++){
+    var b = document.createElement('div');
+    b.className = 'bar';
+    chartEl.appendChild(b);
+    bars.push(b);
+  }
+  var win = $('win');
+  win.style.left  = ((0 - R.queue - BIN_MIN) / (BIN_MAX - BIN_MIN) * 100) + '%';
+  win.style.width = (R.queue / (BIN_MAX - BIN_MIN) * 100) + '%';
+})();
+
+function renderChart(){
+  var counts = new Array(NBIN).fill(0);
+  var max = 1;
+  R.offsets.forEach(function(p){
+    var idx = Math.floor((clamp(p.o, BIN_MIN, BIN_MAX - 1) - BIN_MIN) / BIN_W);
+    if(idx >= 0 && idx < NBIN){ counts[idx]++; if(counts[idx] > max) max = counts[idx]; }
+  });
+  for(var i=0;i<NBIN;i++){
+    var h = counts[i] ? Math.max(3, counts[i] / max * 92) : 0;
+    bars[i].style.height = h + 'px';
+    bars[i].className = 'bar ' + (counts[i] === 0 ? '' : (i >= NBIN/2 - R.queue/BIN_W && i < NBIN/2 ? 'in' : 'out'));
+  }
+  var w = $('win');
+  w.style.left  = ((0 - R.queue - BIN_MIN) / (BIN_MAX - BIN_MIN) * 100) + '%';
+  w.style.width = (R.queue / (BIN_MAX - BIN_MIN) * 100) + '%';
+}
+
+/* ---- 事件 ---- */
+$('btnStart').addEventListener('click', function(){ if(!R.running) startSession(); });
+$('btnReset').addEventListener('click', resetSession);
+$('btnPause').addEventListener('click', function(){
+  if(!R.running) return;
+  if(R.paused) resumeSession(); else pauseSession();
+});
+
+$('setCpm').addEventListener('change', function(){
+  R.targetCpm = parseInt(this.value,10);
+  syncCpm();
+  resetSession(); applyQzone(); renderChart();
+});
+$('setQueue').addEventListener('change', function(){ R.queue = parseInt(this.value,10); resetSession(); applyQzone(); renderChart(); });
+$('setLag').addEventListener('change', function(){
+  R.lag = parseInt(this.value,10);
+  applyQzone();
+});
+$('setSound').addEventListener('change', function(){ R.sound = this.checked; });
+
+/* ============================================================
+   显示开关：进度条区 / 连击区 可各自隐藏
+   - 连击区隐藏时连特效也一并停掉（不做任何 DOM 计算），
+     重新显示时按当前连击数同步，不会从 0 开始
+   ============================================================ */
+var SHOW = { bar: true, combo: true };
+
+function applyShow(){
+  $('barArea').hidden = !SHOW.bar;
+  var b = $('tgBar');
+  b.classList.toggle('off', !SHOW.bar);
+  b.setAttribute('aria-pressed', SHOW.bar ? 'true' : 'false');
+  b.title = SHOW.bar ? '点击隐藏进度条区' : '点击显示进度条区';
+
+  C.on = SHOW.combo;
+  $('combowrap').classList.toggle('on', SHOW.combo);
+  var c = $('tgCombo');
+  c.classList.toggle('off', !SHOW.combo);
+  c.setAttribute('aria-pressed', SHOW.combo ? 'true' : 'false');
+  c.title = SHOW.combo ? '点击隐藏连击区' : '点击显示连击区';
+}
+
+$('tgBar').addEventListener('click', function(){
+  SHOW.bar = !SHOW.bar;
+  applyShow();
+  /* 隐藏时 clientWidth 为 0，标签靠回退宽度判定；重新显示后重算一次 */
+  if(SHOW.bar) applyQzone();
+});
+$('tgCombo').addEventListener('click', function(){
+  SHOW.combo = !SHOW.combo;
+  applyShow();
+  if(SHOW.combo){ if(R.streak > 0) comboHit(R.streak); else comboReset(); }
+});
+
+/* ============================================================
+   主循环 & 键盘
+   ============================================================ */
+function frame(t){
+  rhythmTick(t);
+  if(R.running && !R.paused && t - R.lastStat > 200){ R.lastStat = t; renderStats(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* 输入键：Q E R 4 3 Z X C */
+var INPUT_KEYS = { q:1, e:1, r:1, '4':1, '3':1, z:1, x:1, c:1 };
+var keyEls = {};
+(function(){
+  var nodes = $('keys').children;
+  for(var i=0;i<nodes.length;i++){ keyEls[nodes[i].dataset.k] = nodes[i]; }
+})();
+
+function flashKey(k){
+  var el = keyEls[k];
+  if(!el) return;
+  el.classList.add('hit');
+  setTimeout(function(){ el.classList.remove('hit'); }, 110);
+}
+
+document.addEventListener('keydown', function(e){
+  var k = (e.key || '').toLowerCase();
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
+
+  /* V：开始 / 暂停 / 继续（一个键走完全流程） */
+  if(k === 'v'){
+    e.preventDefault();
+    if(e.repeat) return;
+    if(!R.running) startSession();
+    else if(R.paused) resumeSession();
+    else pauseSession();
+    return;
+  }
+  /* B：重置 */
+  if(k === 'b'){
+    e.preventDefault();
+    if(e.repeat) return;
+    resetSession();
+    return;
+  }
+
+  if(!INPUT_KEYS[k]) return;
+  e.preventDefault();
+  if(e.repeat) return;
+  flashKey(k);
+  press();
+});
+
+window.addEventListener('resize', function(){ applyQzone(); });
+
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden && R.running && !R.paused) pauseSession();
+});
+
+/* 初始化 */
+syncCpm();
+applyQzone();
+applyShow();
+resetIcon();
+comboReset();
+renderStats();
+renderChart();
+setHint('idle');
+updateButtons();
+})();
+</script>
+</body>
+</html>
