@@ -177,6 +177,53 @@ select:focus{border-color:#4A4A44}
 .comboside span{font-size:11px;letter-spacing:3px;color:var(--muted)}
 .comboside i{font-style:normal;font-size:11px;color:var(--dim)}
 
+/* ---------- 临场反应（次要功能，默认不接管键盘）---------- */
+.react{padding:13px 16px 14px;margin:12px 0}
+.rhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:11px}
+.rtitle{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.rtitle h2{font-size:13px;font-weight:600;margin:0;letter-spacing:.2px}
+.rtag{font-size:10px;color:var(--dim);border:1px solid #2F2F2A;border-radius:4px;
+  padding:1px 5px;letter-spacing:.5px;align-self:center}
+.rdesc{font-size:11.5px;color:var(--dim)}
+.racts{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.rsel{display:inline-flex;align-items:center;gap:6px}
+.rsel > span{font-size:11.5px;color:var(--dim);letter-spacing:.3px}
+.rsel select{max-width:190px}
+.rstage{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:64px;
+  background:#171715;border:1px solid var(--line);border-radius:10px;padding:11px 14px;
+  transition:border-color .16s,background .16s,opacity .16s}
+.rstage.off{opacity:.5}
+.rstage.ok{border-color:rgba(93,202,165,.7);background:#12211C}
+.rkeys{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rplain{font-size:12.5px;color:var(--dim)}
+.rkey{min-width:38px;height:38px;padding:0 10px;display:inline-flex;align-items:center;
+  justify-content:center;gap:3px;border-radius:9px;
+  background:var(--panel2);border:1px solid #3A3A34;color:var(--text);
+  font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;
+  transition:background .12s,border-color .12s,color .12s}
+.rkey .mod{font-size:12px;font-weight:500;color:var(--muted)}
+.rkey.cur{border-color:rgba(250,199,117,.85);background:#2A2318;color:var(--amber);
+  box-shadow:0 0 0 2px rgba(250,199,117,.13)}
+.rkey.cur .mod{color:rgba(250,199,117,.85)}
+.rkey.done{border-color:var(--teal-d);background:#123D31;color:#DFF7EE}
+.rkey.done .mod{color:rgba(223,247,238,.8)}
+.rarrow{color:#454540;font-size:12px;line-height:1}
+.rmeta{margin-left:auto;text-align:right;font-size:11.5px;color:var(--dim);
+  line-height:1.75;font-variant-numeric:tabular-nums;min-width:112px}
+.rmeta b{color:var(--muted);font-weight:600}
+.redit{margin-top:11px;padding-top:11px;border-top:1px dashed #2E2E29}
+.redit[hidden]{display:none}
+.redit label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:7px;line-height:1.7}
+.redit label code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  background:#232320;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:11px}
+.redit textarea{width:100%;display:block;background:#141412;color:var(--text);
+  border:1px solid var(--line);border-radius:8px;padding:9px 11px;outline:none;resize:vertical;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.8}
+.redit textarea:focus{border-color:#4A4A44}
+.reditrow{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.rerr{font-size:11.5px;color:var(--red);margin-right:auto}
+.rerr.ok{color:var(--teal)}
+
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
 .card .k{font-size:11.5px;color:var(--dim);margin-bottom:7px;letter-spacing:.2px}
@@ -251,13 +298,44 @@ select:focus{border-color:#4A4A44}
         <button class="tog on" id="tgCombo" aria-pressed="true" title="点击隐藏连击区"><span class="led"></span>连击</button>
       </div>
       <div class="spacer"></div>
-      <button class="btn" id="btnPause" disabled>暂停<em>V</em></button>
-      <button class="btn" id="btnReset">重置<em>B</em></button>
-      <button class="btn primary" id="btnStart">开始<em>V</em></button>
+      <button class="btn" id="btnPause" disabled>暂停<em>空格</em></button>
+      <button class="btn" id="btnReset">重置<em>Y</em></button>
+      <button class="btn primary" id="btnStart">开始<em>空格</em></button>
+    </div>
+
+    <!-- 临场反应：与节奏训练并存，只旁听按键，不拦不吞 -->
+    <div class="panel react" id="reactPanel">
+      <div class="rhead">
+        <div class="rtitle">
+          <h2>临场反应</h2>
+          <span class="rtag">次要</span>
+          <span class="rdesc">随机出一组键 · 按对就换下一组 · 按错不扣分 · 按键照常计入节奏训练</span>
+        </div>
+        <div class="racts">
+          <label class="rsel"><span>方案</span><select id="rxSel" title="切换预设方案 / 自定义 / 全部混合"></select></label>
+          <button class="btn" id="rxSkip" disabled>换一组</button>
+          <button class="btn" id="rxEdit">编辑自定义</button>
+          <label class="switch" title="开启后随机出题；按键同时照常进入节奏训练，两者互不影响"><input type="checkbox" id="rxOn"><span class="knob"></span>启用</label>
+        </div>
+      </div>
+      <div class="rstage off" id="rStage">
+        <div class="rkeys" id="rKeys"></div>
+        <div class="rmeta" id="rMeta"></div>
+      </div>
+      <div class="redit" id="rEditWrap" hidden>
+        <label for="rxTa">这里编辑的是<b>自定义</b>组合，用于临时练习，保存后从上方「方案」下拉里选「自定义」使用。<br>每行一组，用空格分隔按键，支持 <code>shift / ctrl / alt</code> 前缀，如 <code>shift+3 shift+4</code>；同一个键写几次就按几次。空格 与 Y 是控制键，不参与出题。</label>
+        <textarea id="rxTa" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="reditrow">
+          <span class="rerr" id="rxErr"></span>
+          <button class="btn" id="rxClear">清空</button>
+          <button class="btn" id="rxCancel">关闭</button>
+          <button class="btn primary" id="rxSave">保存</button>
+        </div>
+      </div>
     </div>
 
     <div class="panel stage">
-      <div class="hint" id="hint"><span class="dot"></span><span id="hintText">按 <b>V</b> 开始（再按一次暂停 / 继续），<b>B</b> 重置。练习时按 <b>Q E R 4 3 Z X C</b> 任一键，目标：在末尾琥珀区内按下。</span></div>
+      <div class="hint" id="hint"><span class="dot"></span><span id="hintText">按 <b>空格</b> 开始（再按一次暂停 / 继续），<b>Y</b> 重置。练习时按任一技能键（1-5 / Q E R F T G Z X C V / ` / F1-F3，可带 Shift、Ctrl、Alt），目标：在末尾琥珀区内按下。</span></div>
 
       <div class="simrow">
         <div class="sicon" id="sicon">
@@ -304,9 +382,7 @@ select:focus{border-color:#4A4A44}
         <span><i style="background:#3A1516"></i>空窗（纯损失）</span>
       </div>
       </div>
-      <div class="keys" id="keys">
-        <span class="key" data-k="q">Q</span><span class="key" data-k="e">E</span><span class="key" data-k="r">R</span><span class="key" data-k="4">4</span><span class="key" data-k="3">3</span><span class="key" data-k="z">Z</span><span class="key" data-k="x">X</span><span class="key" data-k="c">C</span>
-      </div>
+      <div class="keys" id="keys"></div>
       <div class="idle" id="idle">—</div>
     </div>
 
@@ -337,9 +413,13 @@ select:focus{border-color:#4A4A44}
   </section>
 
   <footer>
-    控制键：<b style="color:#8F8D84">V</b> 开始 / 暂停 / 继续（同一个键循环）· <b style="color:#8F8D84">B</b> 重置。图标为模拟技能图标，GCD 以扇形扫除呈现，进入可按键区间时边框转琥珀色、排队成功后转绿。<br>
+    控制键：<b style="color:#8F8D84">空格</b> 开始 / 暂停 / 继续（同一个键循环）· <b style="color:#8F8D84">Y</b> 重置。图标为模拟技能图标，GCD 以扇形扫除呈现，进入可按键区间时边框转琥珀色、排队成功后转绿。<br>
     顶栏「显示」两个开关可各自隐藏<b style="color:#8F8D84">进度条区</b>与<b style="color:#8F8D84">连击区</b>。隐藏进度条后只剩上方技能图标的扇形扫除，用来逼自己像游戏里那样只看图标读 GCD；隐藏连击区会同时停掉连击特效的计算，重新打开时直接同步当前连击数。<br>
-    输入键：Q E R 4 3 Z X C 任一键均可，等同于按下同一个技能。<br>
+    输入键：<b style="color:#8F8D84">1 2 3 4 5 Q E R F T G Z X C V ` F1 F2 F3</b>，均可叠加 Shift / Ctrl / Alt（如 Shift+1、Ctrl+E）。任一组合都等同于按下同一个技能键，可在顶栏下方贴片看到反馈。<br>
+    注意：Ctrl+数字（切标签）、Ctrl+W / T / N、F1（浏览器帮助）这类被浏览器或系统占用的组合，网页拦不住，建议改用 Shift / Alt 组合。<br>
+    <b style="color:#E8E6DF">临场反应（次要）</b>：随机给出一组按键，按对即换下一组；<b style="color:#8F8D84">按错不推进、不扣分、不换题</b>，只是原地不动。它<b>只旁听、不占用按键</b>——同一个键照样进入节奏训练，可以一边看图标读 GCD、一边按反应区给的组合。空格 与 Y 是控制键，不参与出题。<br>
+    组合分三层：<b style="color:#8F8D84">方案</b>（写在代码 <code>RX_PRESETS</code> 里，一个 <code>name</code> 一个方案，如 奶僧 / 奶骑 / 奶德，各自带若干条组合，改完刷新即生效）· 每条组合是一行空格分隔的按键序列，可重复、可带修饰键 · <b style="color:#8F8D84">自定义</b>在界面「编辑自定义」里录入，只存本机，适合临时练习。下拉里的「全部混合」会把所有方案的组合和自定义放一起抽。<br>
+    注意：<code>ctrl+2</code>（切标签）与 <code>ctrl+r</code>（刷新）是浏览器保留组合，网页拦不住。Ctrl+R 会直接刷新导致本轮作废，因此训练运行中刷新会先弹一次确认；建议把这两组临时换成 <code>shift+</code> 或 <code>alt+</code> 版本。<br>
     琥珀区（排队窗口）右端固定贴条尾，<b style="color:#8F8D84">不随延迟移动</b>。延迟让你必须提前送达，因此它左侧多出一条<b style="color:#85B7EB">蓝色「提前量」</b>，宽度 = 延迟；同时琥珀区右端被同宽的<b style="color:#F09595">红色段</b>盖住，那段按下必迟到。可按键总宽恒为排队窗口本身。<br>
     颜色约定：绿＝GCD 进行中，琥珀＝排队窗口，<b style="color:#85B7EB">蓝＝需要提前的量（可按）</b>，<b style="color:#F09595">红＝来不及（必迟到）</b>，暗红＝真空窗（纯损失）。<br>
     CPM 与 GCD 的换算：<b style="color:#8F8D84">GCD = 60000 ÷ 目标 CPM</b>，前提是一次施法刚好占满一个 GCD。游戏内实测 CPM 通常略高于此值，因为 off-GCD 技能与多目标会额外计入。<br>
@@ -557,10 +637,10 @@ function setBtn(id, label, key){
 function updateButtons(){
   var s = $('btnStart'), p = $('btnPause');
   s.disabled = R.running;
-  if(R.running) s.textContent = '进行中'; else setBtn('btnStart', '开始', 'V');
+  if(R.running) s.textContent = '进行中'; else setBtn('btnStart', '开始', '空格');
   p.disabled = !R.running;
-  if(R.paused) setBtn('btnPause', '继续', 'V');
-  else if(R.running) setBtn('btnPause', '暂停', 'V');
+  if(R.paused) setBtn('btnPause', '继续', '空格');
+  else if(R.running) setBtn('btnPause', '暂停', '空格');
   else p.textContent = '暂停';
 }
 
@@ -600,7 +680,7 @@ function elapsedMs(){
 function setHint(state, extra){
   if(state === 'idle'){
     elDot.className = 'dot';
-    elHintText.innerHTML = '按 <b>V</b> 开始（再按一次暂停 / 继续），<b>B</b> 重置。练习时按 <b>Q E R 4 3 Z X C</b> 任一键，目标：在末尾琥珀区内按下。';
+    elHintText.innerHTML = '按 <b>空格</b> 开始（再按一次暂停 / 继续），<b>Y</b> 重置。练习时按任一技能键（1-5 / Q E R F T G Z X C V / ` / F1-F3，可带 Shift、Ctrl、Alt），目标：在末尾琥珀区内按下。';
   } else if(state === 'run'){
     elDot.className = 'dot live';
     elHintText.innerHTML = '正常进行 · 等进度条走进<b>琥珀区</b>再按' +
@@ -763,6 +843,388 @@ function renderChart(){
   w.style.width = (R.queue / (BIN_MAX - BIN_MIN) * 100) + '%';
 }
 
+/* ============================================================
+   临场反应（次要功能）
+   ------------------------------------------------------------
+   目的：随机给出一组按键组合，练临场反应。
+   规则：按对 → 立即换下一组；按错 → 静默忽略，不推进、不扣分、不换题。
+   关系：与节奏训练并存。本区只旁听 keydown，不 preventDefault、不阻断，
+         同一个键照常进入 press()，因此可以边读图标边按组合。
+   组合分三层：
+     · 方案（RX_PRESETS 里每个 name 一个方案，如 奶僧 / 奶骑 / 奶德）
+     · 每个方案下若干条组合（按键序列，空格分隔，可重复、可带修饰键）
+     · 自定义（界面里录入，存 localStorage，随时清空）——临时要练的
+   ============================================================ */
+var RX = { on:false, sel:'preset:0', presets:[], custom:[], target:null, idx:0,
+           done:0, lastMs:0, bestMs:0, shownAt:0, lastPick:-1, okT:0 };
+var RX_STORE = 'gcd-trainer-react-v3';
+
+/* 预设方案：想加职业/天赋，复制一段改 name 和 groups 即可。
+   每条组合就是一个字符串，按键之间用空格隔开；同一个键写几次就是按几次。 */
+var RX_PRESETS = [
+  { name:'奶僧', groups:[
+    'z 4 4 4 4 q e r r',
+    'q r e',
+    'c x v',
+    'shift+3 shift+4',
+    'ctrl+2 ctrl+r',
+    'shift+e shift+f'
+  ]}
+  /* 照这个格式继续加，逗号别漏：
+  ,
+  { name:'奶骑', groups:[
+    '1 2 3',
+    'q e r',
+    'shift+1'
+  ]},
+  { name:'奶德', groups:[
+    'z x c',
+    'shift+e shift+f'
+  ]}
+  */
+];
+
+/* 自定义的初始内容（只在新用户第一次打开时出现） */
+var RX_CUSTOM_DEFAULT = [['1','2','3']];
+
+var RX_GLYPH = { shift:'⇧', ctrl:'⌃', alt:'⌥', meta:'⌘' };
+var RX_NAMED = { space:'Space', tab:'Tab', enter:'↵', esc:'Esc',
+                 backspace:'⌫', delete:'Del', left:'←', right:'→', up:'↑', down:'↓' };
+var RX_ORDER = ['ctrl','alt','shift','meta'];
+
+/* 规范化物理按键：字母/数字走 e.code，保证 Shift+1 得到 "1" 而不是 "!"。
+   节奏训练与临场反应共用同一套规范化，避免两边判定不一致。 */
+function chordOf(e){
+  var code = e.code || '', m, base = '';
+  m = /^Key([A-Z])$/.exec(code);                      if(m) base = m[1].toLowerCase();
+  if(!base){ m = /^(?:Digit|Numpad)(\d)$/.exec(code); if(m) base = m[1]; }
+  if(!base){
+    var k = (e.key || '').toLowerCase();
+    var map = { ' ':'space', spacebar:'space', escape:'esc', arrowleft:'left',
+                arrowright:'right', arrowup:'up', arrowdown:'down',
+                backspace:'backspace', delete:'delete', enter:'enter', tab:'tab' };
+    if(map[k]) base = map[k];
+    else if(k.length === 1) base = k;
+    else if(/^f\d{1,2}$/.test(k)) base = k;
+  }
+  if(!base) return '';
+  var mods = [];
+  if(e.ctrlKey) mods.push('ctrl');
+  if(e.altKey) mods.push('alt');
+  if(e.shiftKey) mods.push('shift');
+  if(e.metaKey) mods.push('meta');
+  return mods.length ? mods.join('+') + '+' + base : base;
+}
+
+/* 文本 → 规范 token；不认识就返回空串 */
+function rxNormToken(tok){
+  var raw = String(tok).trim().toLowerCase();
+  if(!raw) return '';
+  var parts = raw.split('+');
+  var base = parts.pop();
+  var mods = [];
+  for(var i=0;i<parts.length;i++){
+    var p = parts[i], mm = '';
+    if(p === 'shift' || p === '⇧' || p === 's') mm = 'shift';
+    else if(p === 'ctrl' || p === 'control' || p === '⌃' || p === 'c') mm = 'ctrl';
+    else if(p === 'alt' || p === 'opt' || p === 'option' || p === '⌥' || p === 'a') mm = 'alt';
+    else return '';
+    if(mods.indexOf(mm) < 0) mods.push(mm);
+  }
+  if(base === 'escape') base = 'esc';
+  if(base === 'spacebar') base = 'space';
+  if(base === 'return') base = 'enter';
+  var ok = /^[a-z0-9]$/.test(base) || /^f([1-9]|1[0-2])$/.test(base) ||
+           base === '`' ||
+           base === 'space' || base === 'tab' || base === 'enter' || base === 'esc' ||
+           base === 'backspace' || base === 'delete' ||
+           base === 'left' || base === 'right' || base === 'up' || base === 'down';
+  if(!ok) return '';
+  mods.sort(function(x,y){ return RX_ORDER.indexOf(x) - RX_ORDER.indexOf(y); });
+  return mods.length ? mods.join('+') + '+' + base : base;
+}
+
+/* 一组 → 规范 token 数组。允许写成 'q e r' 或 ['q','e','r']；含坏 token 则整组作废 */
+function rxNormGroup(g){
+  if(!g) return null;
+  var list = (typeof g === 'string') ? g.split(/[\s,，、]+/).filter(Boolean) : g;
+  var arr = [];
+  for(var i=0;i<list.length;i++){
+    var t = rxNormToken(list[i]);
+    if(!t) return null;
+    arr.push(t);
+  }
+  return arr.length ? arr : null;
+}
+
+function rxNormGroups(list){
+  var out = [];
+  (list || []).forEach(function(g){
+    var a = rxNormGroup(g);
+    if(a) out.push(a);
+  });
+  return out;
+}
+
+function rxLoad(){
+  /* 预设方案：过滤掉空方案，保留顺序 */
+  RX.presets = [];
+  (RX_PRESETS || []).forEach(function(s){
+    if(!s || !s.groups) return;
+    var groups = rxNormGroups(s.groups);
+    if(groups.length) RX.presets.push({ name: String(s.name || '未命名'), groups: groups });
+  });
+
+  var saved = null, hasCustom = false;
+  try{
+    var raw = localStorage.getItem(RX_STORE);
+    if(raw){
+      var p = JSON.parse(raw);
+      if(p && typeof p === 'object'){
+        if(typeof p.sel === 'string') RX.sel = p.sel;
+        else if(p.source === 'custom') RX.sel = 'custom';
+        else if(p.source === 'both') RX.sel = 'all';
+        if(Object.prototype.toString.call(p.groups) === '[object Array]'){
+          hasCustom = true;
+          saved = rxNormGroups(p.groups);
+        }
+      }
+    }
+  }catch(err){ saved = null; hasCustom = false; }
+  /* 存过空数组也算数：那是用户主动清空的，不要用默认值覆盖 */
+  RX.custom = hasCustom ? saved : rxNormGroups(RX_CUSTOM_DEFAULT);
+}
+
+function rxPersist(){
+  try{
+    localStorage.setItem(RX_STORE, JSON.stringify({ sel: RX.sel, groups: RX.custom }));
+  }catch(err){}
+}
+
+/* 当前生效的组合池：某个方案 / 自定义 / 全部混合 */
+function rxPool(){
+  if(RX.sel === 'custom') return RX.custom;
+  if(RX.sel === 'all'){
+    var all = RX.custom.slice();
+    for(var i=0;i<RX.presets.length;i++) all = all.concat(RX.presets[i].groups);
+    return all;
+  }
+  var m = /^preset:(\d+)$/.exec(RX.sel || '');
+  var set = RX.presets[m ? parseInt(m[1],10) : 0] || RX.presets[0];
+  return set ? set.groups : [];
+}
+
+function rxPick(){
+  var pool = rxPool(), n = pool.length;
+  if(!n) return null;
+  if(n === 1) return pool[0];
+  var i, guard = 0;
+  do { i = Math.floor(Math.random() * n); guard++; } while(i === RX.lastPick && guard < 40);
+  RX.lastPick = i;
+  return pool[i];
+}
+
+/* 方案下拉：每个预设一行，再加「自定义」与「全部混合」 */
+function rxBuildSelect(){
+  var sel = $('rxSel');
+  sel.innerHTML = '';
+  RX.presets.forEach(function(s, i){
+    var o = document.createElement('option');
+    o.value = 'preset:' + i;
+    o.textContent = s.name + ' · ' + s.groups.length + ' 组';
+    sel.appendChild(o);
+  });
+  var oc = document.createElement('option');
+  oc.value = 'custom';
+  oc.textContent = '自定义 · ' + RX.custom.length + ' 组';
+  sel.appendChild(oc);
+  var oa = document.createElement('option');
+  oa.value = 'all';
+  oa.textContent = '全部混合 · ' + rxPoolOf('all').length + ' 组';
+  sel.appendChild(oa);
+
+  /* 存过的方案名可能已经不在代码里，回落到第一项 */
+  var has = false;
+  for(var i=0;i<sel.options.length;i++) if(sel.options[i].value === RX.sel) has = true;
+  if(!has) RX.sel = sel.options.length ? sel.options[0].value : 'custom';
+  sel.value = RX.sel;
+}
+
+function rxPoolOf(key){
+  var keep = RX.sel;
+  RX.sel = key;
+  var p = rxPool();
+  RX.sel = keep;
+  return p;
+}
+
+function rxLabel(tok){
+  var parts = tok.split('+');
+  var base = parts.pop();
+  var mods = parts.map(function(m){ return RX_GLYPH[m] || m; }).join('');
+  return { mods: mods, text: RX_NAMED[base] || base.toUpperCase() };
+}
+
+function rxPill(tok, cls){
+  var l = rxLabel(tok);
+  var el = document.createElement('span');
+  el.className = 'rkey' + (cls ? ' ' + cls : '');
+  if(l.mods){ var m = document.createElement('span'); m.className = 'mod'; m.textContent = l.mods; el.appendChild(m); }
+  el.appendChild(document.createTextNode(l.text));
+  return el;
+}
+
+function rxRender(){
+  var stage = $('rStage'), box = $('rKeys'), meta = $('rMeta');
+  var live = RX.on && RX.target && RX.target.length;
+  stage.classList.toggle('off', !live);
+  box.innerHTML = '';
+  if(!live){
+    var ph = document.createElement('span');
+    ph.className = 'rplain';
+    ph.textContent = RX.on
+      ? (rxPool().length ? '按错不影响，按对才往下走'
+                         : (RX.sel === 'custom' ? '「自定义」里还没有组合，点「编辑自定义」录入'
+                                                : '这个方案里没有可用的组合'))
+      : '未启用 · 打开右上「启用」后开始出题';
+    box.appendChild(ph);
+    meta.innerHTML = '';
+    return;
+  }
+  for(var i=0;i<RX.target.length;i++){
+    if(i){ var ar = document.createElement('span'); ar.className = 'rarrow'; ar.textContent = '›'; box.appendChild(ar); }
+    box.appendChild(rxPill(RX.target[i], i < RX.idx ? 'done' : (i === RX.idx ? 'cur' : '')));
+  }
+  meta.innerHTML = '完成 <b>' + RX.done + '</b> 组<br>' +
+    (RX.lastMs ? '最近 <b>' + (RX.lastMs/1000).toFixed(2) + 's</b>' : '最近 —') +
+    (RX.bestMs ? '<br>最快 <b>' + (RX.bestMs/1000).toFixed(2) + 's</b>' : '');
+}
+
+function rxNext(){
+  RX.target = rxPick();
+  RX.idx = 0;
+  RX.shownAt = now();
+  rxRender();
+}
+
+function rxComplete(){
+  var ms = Math.max(0, now() - RX.shownAt);
+  RX.done++;
+  RX.lastMs = ms;
+  if(!RX.bestMs || ms < RX.bestMs) RX.bestMs = ms;
+  var stage = $('rStage');
+  stage.classList.remove('ok'); void stage.offsetWidth; stage.classList.add('ok');
+  clearTimeout(RX.okT);
+  RX.okT = setTimeout(function(){ stage.classList.remove('ok'); }, 300);
+  /* 节奏训练在跑时由它自己发声，这里不叠加，避免两声重叠 */
+  if(!R.running) beep('ok');
+  rxNext();                       // 按对：立刻换下一组
+}
+
+function rxSetOn(on){
+  if(on && !rxPool().length){ on = false; }   // 当前池里没有组合就没法出题
+  RX.on = !!on;
+  $('rxOn').checked = RX.on;
+  $('rxSkip').disabled = !RX.on;
+  if(RX.on){
+    RX.done = 0; RX.lastMs = 0; RX.bestMs = 0; RX.lastPick = -1;
+    rxNext();
+  } else {
+    RX.target = null; RX.idx = 0;
+    rxRender();
+  }
+}
+
+/* 切换方案：换池子等于换一轮，统计一起重置 */
+function rxSetSel(val){
+  RX.sel = val;
+  RX.lastPick = -1;
+  RX.done = 0; RX.lastMs = 0; RX.bestMs = 0;
+  $('rxSel').value = val;
+  if(RX.on && rxPool().length) rxNext();
+  else { RX.target = null; RX.idx = 0; rxRender(); }
+  rxPersist();
+}
+
+/* 只观察，不拦截：同一个按键既推进反应区，也照常进入节奏训练。
+   按错什么都不做——不推进、不清零、不换题、不给惩罚提示。 */
+function rxObserve(e){
+  if(!RX.on) return;
+  var ae = document.activeElement;
+  if(ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) return;
+  if(e.metaKey) return;                                    // ⌘ 组合不参与
+  var chord = chordOf(e);
+  if(!chord) return;                                       // 纯修饰键
+  if(chord === 'space' || chord === 'y') return;           // 控制键不参与出题
+  if(e.repeat) return;
+  if(!RX.target) return;
+  if(chord !== RX.target[RX.idx]) return;                  // 按错：静默忽略
+  RX.idx++;
+  if(RX.idx >= RX.target.length) rxComplete(); else rxRender();
+}
+
+function rxParse(text){
+  var lines = String(text).split(/\r?\n/), out = [];
+  for(var i=0;i<lines.length;i++){
+    var raw = lines[i].trim();
+    if(!raw) continue;
+    var toks = raw.split(/[\s,，、]+/).filter(Boolean);
+    var arr = [];
+    for(var j=0;j<toks.length;j++){
+      var t = rxNormToken(toks[j]);
+      if(!t) return { ok:false, err:'第 ' + (i+1) + ' 行：「' + toks[j] + '」不是可识别的按键', groups:[] };
+      arr.push(t);
+    }
+    if(arr.length) out.push(arr);
+  }
+  return { ok:true, err:'', groups:out };   // 允许清空
+}
+
+function rxOpenEdit(open){
+  var w = $('rEditWrap');
+  w.hidden = !open;
+  if(!open) return;
+  $('rxTa').value = RX.custom.map(function(g){ return g.join(' '); }).join('\n');
+  $('rxErr').className = 'rerr';
+  $('rxErr').textContent = '';
+  setTimeout(function(){ $('rxTa').focus(); }, 0);
+}
+
+$('rxOn').addEventListener('change', function(){ rxSetOn(this.checked); });
+
+$('rxSkip').addEventListener('click', function(){
+  if(!RX.on || !rxPool().length) return;
+  rxNext();
+});
+
+$('rxEdit').addEventListener('click', function(){
+  /* 编辑器始终编辑「自定义」那一层；只在保存时才切页签，避免一打开就打断当前练习 */
+  rxOpenEdit($('rEditWrap').hidden);
+});
+
+$('rxCancel').addEventListener('click', function(){ rxOpenEdit(false); });
+
+(function(){
+  $('rxSel').addEventListener('change', function(){ rxSetSel(this.value); });
+})();
+
+$('rxClear').addEventListener('click', function(){
+  $('rxTa').value = '';
+  $('rxErr').className = 'rerr';
+  $('rxErr').textContent = '已清空输入框，点「保存」才生效';
+});
+
+$('rxSave').addEventListener('click', function(){
+  var r = rxParse($('rxTa').value);
+  var e = $('rxErr');
+  if(!r.ok){ e.className = 'rerr'; e.textContent = r.err; return; }
+  RX.custom = r.groups;
+  rxBuildSelect();                 // 刷新下拉里的「自定义 · N 组」
+  rxSetSel('custom');              // 保存后直接切到自定义，立刻能看到效果
+  e.className = 'rerr ok';
+  e.textContent = r.groups.length ? ('已保存 ' + r.groups.length + ' 组') : '已清空自定义组合';
+});
+
 /* ---- 事件 ---- */
 $('btnStart').addEventListener('click', function(){ if(!R.running) startSession(); });
 $('btnReset').addEventListener('click', resetSession);
@@ -827,12 +1289,39 @@ function frame(t){
 }
 requestAnimationFrame(frame);
 
-/* 输入键：Q E R 4 3 Z X C */
-var INPUT_KEYS = { q:1, e:1, r:1, '4':1, '3':1, z:1, x:1, c:1 };
+/* 技能输入键：实际可用的整套键位（可带 Shift / Ctrl / Alt 前缀）
+   1-5 · Q E R F T G Z X C V · ` · F1-F3 */
+var INPUT_BASE = ['1','2','3','4','5','q','e','r','f','t','g','z','x','c','v','`','f1','f2','f3'];
+var INPUT_OK = {};
+INPUT_BASE.forEach(function(b){ INPUT_OK[b] = 1; });
+
+function isInputChord(chord){
+  if(!chord) return false;
+  var parts = chord.split('+');
+  var base = parts.pop();
+  if(!INPUT_OK[base]) return false;
+  for(var i=0;i<parts.length;i++){
+    var m = parts[i];
+    if(m !== 'shift' && m !== 'ctrl' && m !== 'alt') return false;
+  }
+  return true;
+}
+
+/* 输入键位贴片：由集合生成，避免 HTML 与判定表各写一份 */
 var keyEls = {};
-(function(){
-  var nodes = $('keys').children;
-  for(var i=0;i<nodes.length;i++){ keyEls[nodes[i].dataset.k] = nodes[i]; }
+(function buildChips(){
+  var box = $('keys');
+  box.innerHTML = '';
+  for(var i=0;i<INPUT_BASE.length;i++){
+    var k = INPUT_BASE[i];
+    var s = document.createElement('span');
+    s.className = 'key';
+    s.dataset.k = k;
+    s.textContent = k.toUpperCase();
+    s.title = k.toUpperCase();
+    box.appendChild(s);
+    keyEls[k] = s;
+  }
 })();
 
 function flashKey(k){
@@ -842,31 +1331,34 @@ function flashKey(k){
   setTimeout(function(){ el.classList.remove('hit'); }, 110);
 }
 
+function toggleRun(){
+  if(!R.running) startSession();
+  else if(R.paused) resumeSession();
+  else pauseSession();
+}
+
 document.addEventListener('keydown', function(e){
-  var k = (e.key || '').toLowerCase();
-  if(e.metaKey || e.ctrlKey || e.altKey) return;
+  /* 焦点在输入控件里时，全部按键交给控件本身 */
+  var tag = (e.target && e.target.tagName) || '';
+  if(tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
 
-  /* V：开始 / 暂停 / 继续（一个键走完全流程） */
-  if(k === 'v'){
-    e.preventDefault();
-    if(e.repeat) return;
-    if(!R.running) startSession();
-    else if(R.paused) resumeSession();
-    else pauseSession();
-    return;
-  }
-  /* B：重置 */
-  if(k === 'b'){
-    e.preventDefault();
-    if(e.repeat) return;
-    resetSession();
-    return;
-  }
+  /* 临场反应：只旁听按键，不拦不吞，节奏训练照常收到同一个键 */
+  rxObserve(e);
 
-  if(!INPUT_KEYS[k]) return;
+  if(e.metaKey) return;                 // ⌘ 组合一律不拦
+  var chord = chordOf(e);
+  if(!chord) return;                    // 纯修饰键
+  var base = chord.split('+').pop();
+  var plain = (chord === base);         // 未带修饰键
+
+  /* 控制键：空格 = 开始 / 暂停 / 继续，Y = 重置（只认单键，带修饰键的不算） */
+  if(plain && base === 'space'){ e.preventDefault(); if(!e.repeat) toggleRun(); return; }
+  if(plain && base === 'y'){ e.preventDefault(); if(!e.repeat) resetSession(); return; }
+
+  if(!isInputChord(chord)) return;
   e.preventDefault();
   if(e.repeat) return;
-  flashKey(k);
+  flashKey(base);
   press();
 });
 
@@ -874,6 +1366,11 @@ window.addEventListener('resize', function(){ applyQzone(); });
 
 document.addEventListener('visibilitychange', function(){
   if(document.hidden && R.running && !R.paused) pauseSession();
+});
+
+/* Ctrl+R / Ctrl+W 这类浏览器保留键拦不住，就在训练中加一道确认，避免误刷丢掉本轮 */
+window.addEventListener('beforeunload', function(e){
+  if(R.running){ e.preventDefault(); e.returnValue = ''; return ''; }
 });
 
 /* 初始化 */
@@ -884,6 +1381,9 @@ resetIcon();
 comboReset();
 renderStats();
 renderChart();
+rxLoad();
+rxBuildSelect();
+rxSetSel(RX.sel);
 setHint('idle');
 updateButtons();
 })();
